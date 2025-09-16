@@ -1,0 +1,12 @@
+max_comments: 15
+enable_autofix: false
+cost_cap_usd: 0.05
+languages:
+  python: true
+  javascript: true
+style_paths:
+  - styles/guide-python.md
+  - styles/guide-js.md
+risk:
+  sensitive_paths: ["infra/", ".github/workflows/", "auth", "secrets", "payment"]
+  high_change_lines: 800

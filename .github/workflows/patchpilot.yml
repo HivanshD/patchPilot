@@ -1,0 +1,60 @@
+name: PatchPilot
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+  issues: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PatchPilot deps
+        run: |
+          python -m pip install -U pip
+          pip install -r patchpilot/requirements.txt
+
+      - name: Optional: set up Node for eslint
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install eslint (fallback)
+        run: |
+          if [ ! -f "package.json" ]; then
+            npm init -y >/dev/null 2>&1 || true
+          fi
+          npm i -D eslint@9
+          npx eslint --version
+
+      - name: Run PatchPilot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python -m patchpilot --event $GITHUB_EVENT_PATH
+
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: patchpilot/out/patchpilot.sarif.json
+
+      - name: Upload metrics artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patchpilot-report
+          path: patchpilot/out/patchpilot_report.json
